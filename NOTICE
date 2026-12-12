@@ -1,0 +1,33 @@
+Brutor Weather MCP Server
+Copyright 2026 Brutor AI Ltd.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is a sample remote MCP server with one weather tool, for use
+with Brutor Agent Control or any MCP client.
+
+Trademarks
+
+"Brutor" and the Brutor logos are trademarks of Brutor AI Ltd. The Apache
+License does not grant permission to use them (Section 6).
+
+Third-party software
+
+  This repository contains no third-party code. The Python packages the
+  server runs on (pyproject.toml, pinned in uv.lock) are installed from PyPI
+  at install time, each under its own licence; none of them is part of this
+  repository.
+
+Data services called at run time
+
+  The get_current_weather tool sends requests, at run time, to two public
+  services. Their data is not part of this product; its use is subject to
+  their terms:
+
+  - Nominatim (https://nominatim.openstreetmap.org/), for geocoding. Data
+    (c) OpenStreetMap contributors, under the Open Database License
+    (https://www.openstreetmap.org/copyright). Usage policy:
+    https://operations.osmfoundation.org/policies/nominatim/
+  - Open-Meteo (https://open-meteo.com/), for the current weather. Weather
+    data by Open-Meteo.com, under CC BY 4.0
+    (https://open-meteo.com/en/license).

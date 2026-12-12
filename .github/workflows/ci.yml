@@ -1,0 +1,160 @@
+# Copyright 2026 Brutor AI Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
+# CI of the weather MCP server: the tests, ruff lint and format, the lock
+# file, pip-audit over the locked dependencies, the licence header of every
+# source file, the scan for references to records outside this repository;
+# on a pull request, the DCO sign-off of every commit. The secret scan is
+# secret-scan.yml. No repository secret. Every action is pinned to a commit.
+#
+# The licence-header and private-reference checks are the ones Brutor Agent
+# Control runs (scripts/licence_headers.py with scripts/headers.json, and
+# control-plane/tests/private_references.py), fetched from that public
+# repository at a pinned commit and checked against their sha256 before
+# they run.
+#
+# The DCO check (.github/scripts/dco.py) runs from the base branch, never
+# from the pull request: a pull request cannot change the check it is held to.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# One run per ref at a time. A newer push cancels the superseded run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # uv, the version the lock file is checked and installed with.
+  UV_VERSION: "0.13.9"
+  PIP_AUDIT_VERSION: "2.10.1"
+  # brutor-ai/brutor-agent-control, the commit the checkers are taken from.
+  BRUTOR_TOOLS_COMMIT: e0ca82a58e9d17eeaff1695fbe1b577cd0c35b98
+
+jobs:
+  dco:
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 10
+    name: DCO (every commit signed off by its author)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the base branch (the check's own code)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the pull request's commits
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # The first pull request that adds the check finds no base copy of it:
+      # it then runs the pull request's own copy.
+      - name: Every commit signed off by its author
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          dco=base/.github/scripts/dco.py
+          if [ ! -f "$dco" ]; then
+            echo "::notice::The base branch has no DCO check yet; running the pull request's copy."
+            dco=pr/.github/scripts/dco.py
+          fi
+          python3 "$dco" --self-test
+          python3 "$dco" check --repo pr --base "$BASE" --head "$HEAD"
+
+  test:
+    timeout-minutes: 15
+    name: Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install from the lock file
+        run: uv sync --locked
+      - name: Run tests
+        run: uv run --locked pytest
+
+  lint:
+    timeout-minutes: 10
+    name: Lint, format and lock file
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: uv.lock matches pyproject.toml
+        run: uv lock --check
+      - name: ruff check
+        run: uv run --locked ruff check .
+      - name: ruff format
+        run: uv run --locked ruff format --check .
+
+  audit:
+    timeout-minutes: 10
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      # The runtime dependencies exactly as uv.lock pins them, every platform's.
+      - name: pip-audit over the locked dependencies
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt --no-hashes \
+            > "$RUNNER_TEMP/requirements.txt"
+          uvx "pip-audit==${PIP_AUDIT_VERSION}" --strict --disable-pip --no-deps \
+            -r "$RUNNER_TEMP/requirements.txt"
+
+  repository:
+    timeout-minutes: 10
+    name: Licence headers and private references
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Fetch the checkers (pinned, checksums verified)
+        run: |
+          mkdir -p /tmp/brutor-tools
+          base="https://raw.githubusercontent.com/brutor-ai/brutor-agent-control/${BRUTOR_TOOLS_COMMIT}"
+          curl -fsSL -o /tmp/brutor-tools/licence_headers.py "$base/scripts/licence_headers.py"
+          curl -fsSL -o /tmp/brutor-tools/headers.json "$base/scripts/headers.json"
+          curl -fsSL -o /tmp/brutor-tools/private_references.py "$base/control-plane/tests/private_references.py"
+          cd /tmp/brutor-tools
+          printf '%s  %s\n' \
+            7c83ac7483aa1b3c86c5c18084d2b4e08b19e871555aabc5efd71b43cbc6ab26 licence_headers.py \
+            aadc9b7cab1dbb75ddc8127740cf596870ed2b7c9378d8221d37917deb6ce64b headers.json \
+            23c1d253695a284b1356b1cc9d9c3c2b94ecea8de3a72f3c6ac82d959de6cc0e private_references.py \
+            | sha256sum -c -
+      - name: Every source file carries the Apache-2.0 header
+        run: python3 /tmp/brutor-tools/licence_headers.py check . --edition community
+      - name: No reference to a record outside this repository
+        run: python3 /tmp/brutor-tools/private_references.py .
