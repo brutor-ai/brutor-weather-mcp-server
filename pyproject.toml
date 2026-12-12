@@ -25,8 +25,25 @@ dependencies = [
     "mcp[cli]>=1.30.0,<2",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.15",
+]
+
 # The server is one script, weather-mcp-server-remote.py, run as a file;
 # there is no importable package to install. Installing the project
 # installs its dependencies and its metadata (licence files included).
 [tool.setuptools]
 py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
