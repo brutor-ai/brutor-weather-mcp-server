@@ -36,8 +36,7 @@ class WeatherData:
 
 
 # Get host and port from environment variables with defaults.
-# Default port 3012 — part of the demo MCP server block
-# (3010 mcp-app-map, 3011 fake-mcp, 3012 weather).
+# Default port 3012.
 HOST = os.getenv("MCP_HOST", "0.0.0.0")
 PORT = int(os.getenv("MCP_PORT", "3012"))
 
