@@ -44,6 +44,8 @@ addopts = "-q"
 [tool.ruff]
 target-version = "py313"
 line-length = 120
+# The DCO check is kept byte for byte the same as brutor-mcp-app-map's.
+extend-exclude = [".github/scripts/dco.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
