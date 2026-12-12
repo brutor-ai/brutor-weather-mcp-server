@@ -1,9 +1,17 @@
+[build-system]
+# setuptools 77 is the first release that reads the PEP 639 `license`
+# expression and `license-files`.
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "brutor-weather-mcp-server"
 version = "1.0.0"
 description = "Minimal remote MCP server exposing a weather tool — demo MCP server for the Brutor AI Governance Platform."
 readme = "README.md"
 requires-python = ">=3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 # Deliberately minimal. This repo runs the BARE streamable-HTTP MCP
 # server (no auth, no FastAPI wrapper) — it only needs the MCP SDK
 # and an HTTP client. The API-key / OAuth variants in the original
@@ -13,3 +21,9 @@ dependencies = [
     "httpx>=0.24.0",
     "mcp[cli]>=1.9.3",
 ]
+
+# The server is one script, weather-mcp-server-remote.py, run as a file;
+# there is no importable package to install. Installing the project
+# installs its dependencies and its metadata (licence files included).
+[tool.setuptools]
+py-modules = []
