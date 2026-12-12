@@ -1,3 +1,6 @@
+# Copyright 2026 Brutor AI Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
 """Offline tests of weather-mcp-server-remote.py.
 
 No test reaches the network: httpx.AsyncClient is replaced by one whose

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 Brutor AI Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Weather Assistant using Model Context Protocol (MCP) with HTTP Transport
 Runs as a remote MCP server listening on port 3012 using FastMCP
