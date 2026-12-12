@@ -17,9 +17,12 @@ license-files = ["LICENSE", "NOTICE"]
 # and an HTTP client. The API-key / OAuth variants in the original
 # `weather-mcp-server` repo pull in fastapi / starlette / pyjwt /
 # authlib; none of that is needed here.
+# mcp 2.x renamed FastMCP and changed the transport API: stay on 1.x.
+# 1.30.0 is the first 1.x release without the advisories pip-audit
+# reports for earlier ones.
 dependencies = [
-    "httpx>=0.24.0",
-    "mcp[cli]>=1.9.3",
+    "httpx>=0.28.1",
+    "mcp[cli]>=1.30.0,<2",
 ]
 
 # The server is one script, weather-mcp-server-remote.py, run as a file;
